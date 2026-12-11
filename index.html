@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Markets dashboard</title>
+<style>
+:root{--bg:#0a2540;--card:#0f2f50;--ink:#fff;--soft:#8fd3ff;--accent:#ff5c8a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+header{padding:20px 16px 8px;max-width:1240px;margin:auto}
+h1{font-size:32px;line-height:1.05;margin:0 0 6px}
+header p{margin:0;color:var(--soft);font-size:14px}
+main{max-width:1240px;margin:auto;padding:8px 16px 40px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){main{grid-template-columns:repeat(3,minmax(0,1fr))}.wide{grid-column:1/-1}}
+section{background:var(--card);border-radius:14px;padding:14px}
+h2{font-size:20px;margin:0 0 10px}
+.box{height:420px}
+.big{height:560px}
+.picks{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.picks button{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--soft);background:transparent;color:var(--ink);font-size:15px}
+.picks button.on{background:var(--accent);border-color:var(--accent)}
+.tape{min-height:46px}
+footer{max-width:1240px;margin:auto;padding:0 16px 30px;color:var(--soft);font-size:13px}
+</style>
+</head>
+<body>
+<div class="tape" id="tape"></div>
+<header>
+<h1>Markets dashboard</h1>
+<p>US stocks, gold and crypto. Charts update live from TradingView.</p>
+</header>
+<main>
+<section><h2>US stocks</h2><div class="box" id="stocks"></div></section>
+<section><h2>Gold</h2><div class="box" id="gold"></div></section>
+<section><h2>Crypto</h2><div class="box" id="crypto"></div></section>
+<section class="wide"><h2>Full chart</h2><div class="picks" id="picks"></div><div class="big" id="full"></div></section>
+</main>
+<footer>Charts and prices by TradingView. Tap a name on a chart to switch between symbols. Crypto and gold trade around the clock; US stocks trade 5:30 PM to midnight Riyadh time on weekdays (4:30 PM to 11 PM during US summer time).</footer>
+<script>
+{
+const U='https://s3.tradingview.com/external-embedding/embed-widget-';
+const S={
+ stocks:[['S&P 500','FOREXCOM:SPXUSD'],['Nasdaq 100','FOREXCOM:NSXUSD'],['Dow Jones','BLACKBULL:US30'],['Apple','NASDAQ:AAPL'],['Microsoft','NASDAQ:MSFT'],['Nvidia','NASDAQ:NVDA'],['Amazon','NASDAQ:AMZN'],['Alphabet','NASDAQ:GOOGL'],['Meta','NASDAQ:META'],['Tesla','NASDAQ:TSLA']],
+ gold:[['Gold','OANDA:XAUUSD'],['Silver','OANDA:XAGUSD']],
+ crypto:[['Bitcoin','BINANCE:BTCUSDT'],['Ethereum','BINANCE:ETHUSDT'],['Solana','BINANCE:SOLUSDT'],['XRP','BINANCE:XRPUSDT'],['BNB','BINANCE:BNBUSDT']]
+};
+function mount(id,file,cfg){
+ const host=document.getElementById(id);host.innerHTML='';
+ const c=document.createElement('div');c.className='tradingview-widget-container';c.style.height='100%';
+ const w=document.createElement('div');w.className='tradingview-widget-container__widget';w.style.height='100%';
+ const s=document.createElement('script');s.type='text/javascript';s.async=true;s.src=U+file+'.js';s.text=JSON.stringify(cfg);
+ c.append(w,s);host.append(c);
+}
+mount('tape','ticker-tape',{symbols:[...S.stocks.slice(0,3),S.gold[0],...S.crypto.slice(0,2),...S.stocks.slice(3)].map(([t,p])=>({proName:p,title:t})),showSymbolLogo:true,isTransparent:true,displayMode:'adaptive',colorTheme:'dark',locale:'en'});
+for(const k of ['stocks','gold','crypto'])mount(k,'symbol-overview',{symbols:S[k].map(([t,p])=>[t,p+'|1D']),chartOnly:false,width:'100%',height:'100%',autosize:true,locale:'en',colorTheme:'dark',isTransparent:true,showVolume:false,showMA:false,hideDateRanges:false,hideMarketStatus:false,hideSymbolLogo:false,scalePosition:'right',scaleMode:'Normal',fontSize:'10',noTimeScale:false,valuesTracking:'1',changeMode:'price-and-percent',chartType:'area',lineWidth:2,lineType:0,dateRanges:['1d|1','1m|30','3m|60','12m|1D','60m|1W','all|1M']});
+const picks=[['S&P 500','FOREXCOM:SPXUSD'],['Nvidia','NASDAQ:NVDA'],['Gold','OANDA:XAUUSD'],['Bitcoin','BINANCE:BTCUSDT'],['Ethereum','BINANCE:ETHUSDT']];
+const pe=document.getElementById('picks');
+pe.innerHTML=picks.map(([t,p],i)=>`<button data-p="${p}" class="${i?'':'on'}">${t}</button>`).join('');
+function full(p){mount('full','advanced-chart',{autosize:true,symbol:p,interval:'60',timezone:'Asia/Riyadh',theme:'dark',style:'1',locale:'en',allow_symbol_change:true,hide_side_toolbar:true,support_host:'https://www.tradingview.com'})}
+pe.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of pe.children)x.classList.toggle('on',x===b);full(b.dataset.p)});
+full(picks[0][1]);
+}
+</script>
+</body>
+</html>
